@@ -1,0 +1,22 @@
+@startuml
+!pragma layout smetana
+top to bottom direction
+skinparam shadowing false
+skinparam componentStyle rectangle
+
+component "cli" as terminal
+component "commands" as commands
+component "editor" as editor
+component "io" as files
+component "model" as model
+
+terminal --> commands
+terminal --> editor
+terminal --> files
+terminal --> model
+commands --> editor
+commands --> files
+commands --> model
+editor --> model
+files --> model
+@enduml
