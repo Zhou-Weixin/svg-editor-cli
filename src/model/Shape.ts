@@ -40,7 +40,7 @@ export abstract class Shape {
 
   loadAttribute(attr: string, value: string): void {
     if (this.geometry.includes(attr)) {
-      this.set(attr, value);
+      this.set(attr, Numbers.stripSvgPixelUnit(value));
     } else if (attr !== "id") {
       this.properties.set(attr, value);
     }

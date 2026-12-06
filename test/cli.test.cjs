@@ -202,13 +202,13 @@ test("document operations enforce history boundaries while canvas display preser
   assert.match(readFileSync(out, "utf8"), /<g id="c"\/>/);
 });
 
-test("reading assigns ids without colliding with later explicit ids and preserves namespaces and text", context => {
+test("reading normalizes pixel lengths, assigns ids without collisions and preserves text", context => {
   const cwd = workspace(context);
   const inFile = join(cwd, "external file.svg");
   const outFile = join(cwd, "round trip.svg");
   writeFileSync(inFile, [
     '<svg xmlns="http://www.w3.org/2000/svg" width="400px" height="300" viewBox="-2 -4 400 300">',
-    '<rect x="1" y="2" width="10" height="20"/>',
+    '<rect x="1px" y="2" width="10.5px" height="20"/>',
     '<g id="layer" transform="translate(5,6)"><rect id="rect1"/><text x="3" y="6">A &amp; B <![CDATA[<c>]]></text></g>',
     "</svg>",
   ].join(""));
@@ -219,6 +219,7 @@ test("reading assigns ids without colliding with later explicit ids and preserve
   run('save "' + outFile + '"');
   const saved = readFileSync(outFile, "utf8");
   assert.match(saved, /viewBox="-2 -4 400 300"/);
+  assert.match(saved, /<rect id="rect2" x="1" y="2" width="10.5" height="20"\/>/);
   assert.match(saved, /<g id="layer" transform="translate\(5,6\)">/);
   assert.match(saved, /A &amp; B &lt;c&gt;/);
   assert.match(run('read "' + outFile + '"'), /^read /);

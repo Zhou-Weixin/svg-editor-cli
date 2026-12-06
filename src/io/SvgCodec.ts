@@ -110,7 +110,7 @@ export class SvgCodec {
   }
 
   private dimension(value: string, label: string): number {
-    return Numbers.positive(value.trim().replace(/px$/, ""), label);
+    return Numbers.positive(Numbers.stripSvgPixelUnit(value), label);
   }
 
   encode(document: SvgDocument): string {

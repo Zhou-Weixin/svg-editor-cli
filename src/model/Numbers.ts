@@ -1,4 +1,8 @@
 export class Numbers {
+  static stripSvgPixelUnit(value: string): string {
+    return value.trim().replace(/px$/i, "");
+  }
+
   static parse(value: string, label: string): number {
     if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(value) || !Number.isFinite(Number(value))) {
       throw new Error(`invalid number for ${label}: ${value}`);
