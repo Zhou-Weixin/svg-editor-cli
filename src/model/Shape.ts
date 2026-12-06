@@ -1,4 +1,7 @@
 import { Numbers } from "./Numbers";
+import { XmlValue } from "./XmlValue";
+
+export type Movement = { done: string; undone: string };
 
 const presentation = ["fill", "stroke", "stroke-width"];
 
@@ -27,6 +30,7 @@ export abstract class Shape {
       }
       value = String(number);
     }
+    XmlValue.check(value, attr);
     this.properties.set(attr, value);
   }
 
@@ -65,7 +69,14 @@ export abstract class Shape {
     }
   }
 
-  abstract move(dx: number, dy: number): string;
+  protected movePoint(x: string, y: string, dx: number, dy: number): Movement {
+    const undone = `to (${this.number(x)},${this.number(y)})`;
+    this.shift(x, dx);
+    this.shift(y, dy);
+    return { done: `to (${this.number(x)},${this.number(y)})`, undone };
+  }
+
+  abstract move(dx: number, dy: number): Movement;
 
   scale(factor: number): void {
     for (const attr of this.geometry) this.set(attr, String(this.number(attr) * factor));

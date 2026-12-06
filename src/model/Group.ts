@@ -1,4 +1,4 @@
-import { Shape } from "./Shape";
+import { Movement, Shape } from "./Shape";
 
 export class Group extends Shape {
   readonly type = "g";
@@ -31,9 +31,9 @@ export class Group extends Shape {
     this.members.unshift(shape);
   }
 
-  move(dx: number, dy: number): string {
+  move(dx: number, dy: number): Movement {
     this.prependTransform(`translate(${dx},${dy})`);
-    return `by (${dx},${dy})`;
+    return { done: `by (${dx},${dy})`, undone: `by (${-dx},${-dy})` };
   }
 
   scale(factor: number): void {

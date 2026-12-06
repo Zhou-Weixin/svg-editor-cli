@@ -52,9 +52,8 @@ export class EditCommands {
     const dx = Numbers.parse(x, "dx");
     const dy = Numbers.parse(y, "dy");
     const shape = draft.shape(id);
-    const result = shape.move(dx, dy);
-    const inverse = shape.copy().move(-dx, -dy);
-    return { done: `${shape.label} moved ${result}`, undone: `${shape.label} moved back ${inverse}` };
+    const { done, undone } = shape.move(dx, dy);
+    return { done: `${shape.label} moved ${done}`, undone: `${shape.label} moved back ${undone}` };
   }
 
   private scale(draft: SvgDocument, [id, factor]: readonly string[]): EditFeedback {

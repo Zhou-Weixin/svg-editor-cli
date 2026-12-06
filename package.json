@@ -6,7 +6,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "precli": "npm run --silent build",
-    "cli": "node dist/main.js"
+    "cli": "node dist/index.js",
+    "test": "npm run build && node --test"
   },
   "engines": {
     "node": ">=22"

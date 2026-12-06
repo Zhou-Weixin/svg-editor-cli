@@ -5,6 +5,7 @@ import { Line } from "./Line";
 import { Rect } from "./Rect";
 import { Shape } from "./Shape";
 import { Text } from "./Text";
+import { XmlValue } from "./XmlValue";
 
 type ShapeDefinition = {
   build: new (id: string) => Shape;
@@ -25,6 +26,7 @@ export class ShapeFactory {
     const entry = this.definitions.get(type);
     if (!entry) throw new Error(`unknown shape type: ${type} (is the plugin loaded?)`);
     if (!id || /\s/.test(id)) throw new Error(`invalid id: ${id}`);
+    XmlValue.check(id, "id");
     const shape = new entry.build(id);
     if (parameters === undefined) return shape;
 

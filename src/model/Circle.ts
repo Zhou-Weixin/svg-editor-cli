@@ -1,4 +1,4 @@
-import { Shape } from "./Shape";
+import { Movement, Shape } from "./Shape";
 
 export class Circle extends Shape {
   readonly type = "circle";
@@ -7,10 +7,8 @@ export class Circle extends Shape {
     super(id, ["cx", "cy", "r"]);
   }
 
-  move(dx: number, dy: number): string {
-    this.shift("cx", dx);
-    this.shift("cy", dy);
-    return `to (${this.number("cx")},${this.number("cy")})`;
+  move(dx: number, dy: number): Movement {
+    return this.movePoint("cx", "cy", dx, dy);
   }
 
   protected emptyCopy(): Circle {

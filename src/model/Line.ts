@@ -1,4 +1,4 @@
-import { Shape } from "./Shape";
+import { Movement, Shape } from "./Shape";
 
 export class Line extends Shape {
   readonly type = "line";
@@ -7,12 +7,12 @@ export class Line extends Shape {
     super(id, ["x1", "y1", "x2", "y2"]);
   }
 
-  move(dx: number, dy: number): string {
+  move(dx: number, dy: number): Movement {
     this.shift("x1", dx);
     this.shift("y1", dy);
     this.shift("x2", dx);
     this.shift("y2", dy);
-    return `by (${dx},${dy})`;
+    return { done: `by (${dx},${dy})`, undone: `by (${-dx},${-dy})` };
   }
 
   protected geometryDetails(): string {
