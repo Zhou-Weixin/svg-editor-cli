@@ -4,6 +4,7 @@ const { join } = require("node:path");
 const { mkdtempSync, rmSync, writeFileSync, readFileSync } = require("node:fs");
 const { tmpdir } = require("node:os");
 const { assemble } = require("../dist/host/assemble");
+const { default: plugin } = require("../dist/plugins/box");
 const { BoxProvider } = require("../dist/plugins/box/BoxProvider");
 
 test("standalone box provider delegates part construction to the public context", () => {
@@ -56,8 +57,69 @@ test("box rejects collisions and protects its required children during editing a
   const base = assemble(["--base"]);
   assert.match(base.runLine(`read "${file}"`), /^read /);
   assert.equal(base.runLine("set a label OK"), "error: unknown attribute: label");
+  assert.match(base.runLine("set a-label text Revised"), /updated/);
+  assert.match(base.runLine(`save "${file}"`), /^saved/);
+  assert.match(run(`read "${file}"`), /^read /);
+  assert.match(run("show a-label"), /"Revised"/);
+  assert.equal(run("set a label OK"), 'box#a label updated: "OK"');
   const before = run("tree");
   writeFileSync(file, '<svg><g id="z" data-kind="box"/></svg>');
   assert.match(run(`read "${file}"`), /invalid box/);
   assert.equal(run("tree"), before);
+});
+
+test("standalone registration checks fill options before publishing contributions", () => {
+  const providers = [];
+  const handlers = [];
+  const context = {
+    shape: provider => providers.push(provider),
+    attribute: handler => handlers.push(handler),
+    create: (type, id, args) => ({ type, id, args }),
+  };
+  for (const fill of [null, false, 42, " ", "red\u0000"]) {
+    assert.throws(() => plugin.activate(context, { fill }), /fill/);
+  }
+  assert.equal(providers.length, 0);
+  assert.equal(handlers.length, 0);
+  plugin.activate(context, { fill: "gold" });
+  const box = providers[0].create("n", ["0", "0", "100", "20", "Title"]);
+  assert.equal(box.part("rect").args[4], "gold");
+  assert.equal(handlers[0].handles(box, "label"), true);
+  assert.equal(handlers[0].handles(box, "opacity"), false);
+  assert.throws(() => handlers[0].apply(box, "opacity", "0.5"), /unknown attribute/);
+});
+
+test("box feedback identifies the affected part and distinguishes undo from redo", () => {
+  const cli = assemble([]);
+  const run = line => cli.runLine(line);
+  run("init");
+  run('create box n2 520 100 160 60 "处理数据"');
+  assert.equal(run("set n2 fill #f5a623"), "box#n2 fill propagated to n2-rect");
+  assert.equal(run('set n2 label "处理数据 v2"'), 'box#n2 label updated: "处理数据 v2"');
+  assert.equal(run("undo"), 'box#n2 label restored: "处理数据"');
+  assert.equal(run("redo"), 'box#n2 label updated: "处理数据 v2"');
+});
+
+test("malformed parts and duplicate IDs reject the entire read without clearing redo", context => {
+  const root = mkdtempSync(join(tmpdir(), "svg-invalid-box-"));
+  context.after(() => rmSync(root, { recursive: true, force: true }));
+  const file = join(root, "invalid.svg");
+  const cli = assemble([]);
+  const run = line => cli.runLine(line);
+  run("init");
+  run('create box a 10 20 60 40 "Original"');
+  run("set a label Changed");
+  run("undo");
+  const before = run("tree");
+  for (const [parts, error] of [
+    ['<circle id="n-rect"/><text id="n-label"/>', /expected rect#n-rect/],
+    ['<rect id="n-rect"/><rect id="n-label"/>', /expected text#n-label/],
+    ['<rect id="n-rect"/><g id="inner"><text id="n-label"/></g>', /expected text#n-label/],
+    ['<rect id="n-rect"/><text id="n-label"/><g id="n-label"/>', /id already exists: n-label/],
+  ]) {
+    writeFileSync(file, '<svg><g id="n" data-kind="box">' + parts + '</g></svg>');
+    assert.match(run(`read "${file}"`), error);
+    assert.equal(run("tree"), before);
+  }
+  assert.equal(run("redo"), 'box#a label updated: "Changed"');
 });

@@ -10,13 +10,23 @@ export class BoxAttributes implements AttributeHandler {
 
   apply(shape: Shape, attr: string, value: string) {
     if (!(shape instanceof Box)) throw new Error("expected a box");
-    const label = attr === "label";
-    const part = shape.part(label ? "label" : "rect");
-    const previous = label ? part.content : part.attributes().get("fill");
-    part.set(label ? "text" : "fill", value);
-    const format = (item?: string) => item === undefined
-      ? `box#${shape.id} ${attr} removed`
-      : `box#${shape.id} updated: ${attr}=${JSON.stringify(item)}`;
-    return { done: format(value), undone: format(previous) };
+    const name = `box#${shape.id}`;
+    if (attr === "label") {
+      const label = shape.part("label");
+      const previous = label.content;
+      label.set("text", value);
+      return {
+        done: `${name} label updated: ${JSON.stringify(value)}`,
+        undone: `${name} label restored: ${JSON.stringify(previous)}`,
+      };
+    }
+    if (attr !== "fill") throw new Error(`unknown attribute: ${attr}`);
+    const rect = shape.part("rect");
+    const previous = rect.attributes().get("fill");
+    rect.set("fill", value);
+    return {
+      done: `${name} fill propagated to ${rect.id}`,
+      undone: previous === undefined ? `${name} fill removed` : `${name} fill restored: ${previous}`,
+    };
   }
 }
