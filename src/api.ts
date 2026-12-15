@@ -19,12 +19,14 @@ export interface ShapeProvider {
 
 export interface TreeDecorator {
   readonly name: string;
+  /** Read-only snapshots. Match nodes across hooks by ID, not object identity. */
   prepare?(document: SvgDocument, saved: SvgDocument): void;
   suffix(shape?: Shape): string;
 }
 
 export interface AttributeHandler {
   readonly name: string;
+  /** Evaluate against an isolated snapshot. Only apply receives the editable draft. */
   handles(shape: Shape, attr: string): boolean;
   apply(shape: Shape, attr: string, value: string): EditFeedback;
 }

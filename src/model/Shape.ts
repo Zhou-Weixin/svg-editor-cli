@@ -11,6 +11,11 @@ export abstract class Shape {
 
   protected constructor(readonly id: string, readonly geometry: readonly string[]) {}
 
+  static checkId(id: string): void {
+    if (typeof id !== "string" || !id || /\s/.test(id)) throw new Error(`invalid id: ${id}`);
+    XmlValue.check(id, "id");
+  }
+
   get label(): string {
     return `${this.type}#${this.id}`;
   }

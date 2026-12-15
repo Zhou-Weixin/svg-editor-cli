@@ -11,13 +11,13 @@ export class ShapeView {
   ) {}
 
   private decorate(line: string, shape?: Shape): string {
-    const labels = [...this.decorators.values()].map(decorator => decorator.suffix(shape));
+    const labels = [...this.decorators.values()].map(decorator => decorator.suffix(shape?.copy()));
     return [line, ...labels.filter(Boolean)].join(" ");
   }
 
   tree(document: SvgDocument, id?: string): string {
     for (const decorator of this.decorators.values()) {
-      decorator.prepare?.(document, this.session.saved);
+      decorator.prepare?.(document.copy(), this.session.saved.copy());
     }
     const lines: string[] = [];
     if (id === undefined) {

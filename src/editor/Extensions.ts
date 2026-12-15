@@ -10,7 +10,7 @@ export class Extensions {
   readonly commands = new Map<string, Command>();
 
   set(shape: Shape, attr: string, value: string): EditFeedback | undefined {
-    const matches = [...this.attributes.values()].filter(handler => handler.handles(shape, attr));
+    const matches = [...this.attributes.values()].filter(handler => handler.handles(shape.copy(), attr));
     if (matches.length > 1) throw new Error(`ambiguous attribute: ${attr}`);
     if (!matches.length) return;
     const feedback = matches[0].apply(shape, attr, value);
