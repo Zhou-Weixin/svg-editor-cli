@@ -1,0 +1,12 @@
+{
+  "name": "svg-box",
+  "main": "./index.js",
+  "contributes": {
+    "shapes": [
+      "box"
+    ],
+    "attributes": [
+      "box-attributes"
+    ]
+  }
+}
