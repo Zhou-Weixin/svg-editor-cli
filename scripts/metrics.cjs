@@ -28,6 +28,24 @@ function scope(file) {
   return "内核";
 }
 
+const responsibilities = {
+  "src/api.ts": "公开领域类型与扩展契约",
+  "src/index.ts": "启动 CLI",
+  "src/cli": "读取命令和格式化输出",
+  "src/commands": "参数校验与内置命令",
+  "src/editor": "编辑历史、属性路由与扩展注册表",
+  "src/io": "文件操作和 SVG 编解码",
+  "src/model": "文档层级、图形抽象与数值校验",
+  "src/host": "组装内核和加载插件",
+  "src/plugins/basic": "基础图形的创建和读回",
+  "src/plugins/box": "组合框结构与属性处理",
+  "src/plugins/dir": "目录查询和文件系统适配",
+  "src/plugins/stats": "按类型统计叶子与容器",
+  "src/plugins/modified-star": "比较保存点并标注变化",
+  "src/plugins/box-label": "框类型标记",
+  "vscode/src": "文件标记与原生大纲",
+};
+
 function measure(revision) {
   const files = git("ls-tree", "-r", "--name-only", revision, "--", "src", "vscode/src");
   return files.split("\n").filter(file => file.endsWith(".ts")).map(file => {
@@ -52,7 +70,12 @@ for (const name of ["内核", "装配处", "插件", "CLI 合计", "VS Code"]) {
   const after = sum(current, "complexity");
   report.push(`|${name}|${sum(previous, "lines")}|${sum(current, "lines")}|${before}|${after}|${after - before}|`);
 }
-report.push("", "|文件|范围|行数|复杂度|", "|---|---|---:|---:|");
-for (const row of current) report.push(`|${row.file}|${row.scope}|${row.lines}|${row.complexity}|`);
+report.push("", "|文件|范围|模块职责|行数|复杂度|", "|---|---|---|---:|---:|");
+for (const row of current) {
+  const directory = row.file.slice(0, row.file.lastIndexOf("/"));
+  const purpose = responsibilities[row.file] ?? responsibilities[directory];
+  if (!purpose) throw new Error("Missing module description for " + row.file);
+  report.push(`|${row.file}|${row.scope}|${purpose}|${row.lines}|${row.complexity}|`);
+}
 mkdirSync("docs/metrics", { recursive: true });
 writeFileSync("docs/metrics/README.md", report.join("\n") + "\n");
