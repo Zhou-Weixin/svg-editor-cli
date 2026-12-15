@@ -1,0 +1,1 @@
+Open example.svg with the text editor and select rect#start in Outline.
