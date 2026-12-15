@@ -131,22 +131,34 @@ export class PluginLoader {
         : `error: plugin failed to activate: ${entry.module} (${this.reason(error)})`);
       return;
     }
-    let name = entry.module;
-    try {
+    this.installModule(entry.module, () => {
       let directory = dirname(target);
       while (!existsSync(join(directory, "package.json")) && directory !== dirname(directory)) {
         directory = dirname(directory);
       }
-      const manifest: Manifest = JSON.parse(readFileSync(join(directory, "package.json"), "utf8"));
-      name = manifest.name ?? name;
-      const plugin = localRequire(target).default;
+      return JSON.parse(readFileSync(join(directory, "package.json"), "utf8"));
+    }, () => localRequire(target), entry.options);
+  }
+
+  installModule(
+    module: string,
+    readManifest: () => Manifest,
+    loadModule: () => { default: Plugin },
+    options?: Options,
+  ): void {
+    let manifest: Manifest | undefined;
+    try {
+      manifest = readManifest();
+      const plugin = loadModule()?.default;
       if (!plugin) {
-        this.report(`error: plugin has no default export: ${entry.module}`);
+        this.report(`error: plugin has no default export: ${module}`);
         return;
       }
-      this.install(manifest, plugin, entry.options);
+      this.install(manifest, plugin, options);
     } catch (error) {
-      this.report(`error: plugin failed to activate: ${name} (${this.reason(error)})`);
+      this.report(!manifest && (error as NodeJS.ErrnoException)?.code === "MODULE_NOT_FOUND"
+        ? `error: plugin not found: ${module}`
+        : `error: plugin failed to activate: ${manifest?.name ?? module} (${this.reason(error)})`);
     }
   }
 
