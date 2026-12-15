@@ -5,9 +5,9 @@ line#arrow1 created
 g#flowchart created with 3 children
 g#n2 moved by (0,100)
 g#n2 moved back by (0,-100)
-box#n2 updated: fill="#f5a623"
-box#n2 updated: label="处理数据 v2"
-box#n2 updated: label="处理数据"
+box#n2 fill propagated to n2-rect
+box#n2 label updated: "处理数据 v2"
+box#n2 label restored: "处理数据"
 svg (800x600) *
 └── g#flowchart *
     ├── g#n1 (box) *
