@@ -156,3 +156,41 @@ test("a failed snapshot of an imported shape preserves the prior document, path 
   assert.equal(session.readPath, "previous.svg");
   assert.equal(session.redo(), "created");
 });
+
+test("one set updates two children atomically and a failed retry preserves both history stacks", () => {
+  const session = new EditSession();
+  const extensions = new Extensions();
+  const cli = new SvgCli(session, extensions);
+  const doc = new SvgDocument(80, 60);
+  const pair = new Group("pair");
+  pair.add(new Group("left"));
+  pair.add(new Group("right"));
+  doc.insert(pair);
+  session.replace(doc);
+  extensions.attributes.set("pair-fill", {
+    handles: (shape, attr) => shape.id === "pair" && attr === "fill",
+    apply(shape, _, value) {
+      shape.children[0].set("fill", value);
+      if (value === "broken") throw Error("second part failed");
+      shape.children[1].set("fill", value);
+      return { done: "painted " + value, undone: "restored" };
+    },
+  });
+  const run = line => cli.runLine(line);
+  const original = run("tree");
+  assert.equal(run("set pair fill red"), "painted red");
+  const red = run("tree");
+  assert.equal(red.match(/fill=red/g).length, 2);
+  assert.equal(run("set pair fill blue"), "painted blue");
+  const blue = run("tree");
+  assert.equal(blue.match(/fill=blue/g).length, 2);
+  assert.equal(run("undo"), "restored");
+  assert.equal(run("tree"), red);
+  assert.equal(run("set pair fill broken"), "error: second part failed");
+  assert.equal(run("tree"), red);
+  assert.equal(run("redo"), "painted blue");
+  assert.equal(run("tree"), blue);
+  run("undo");
+  run("undo");
+  assert.equal(run("tree"), original);
+});
