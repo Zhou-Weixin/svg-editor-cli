@@ -1,5 +1,9 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
+const { mkdtempSync, rmSync, writeFileSync } = require("node:fs");
+const { tmpdir } = require("node:os");
+const { join } = require("node:path");
+const { assemble } = require("../dist/host/assemble");
 const { Group, SvgDocument } = require("../dist/api");
 const { SvgCli } = require("../dist/cli/SvgCli");
 const { EditSession } = require("../dist/editor/EditSession");
@@ -68,4 +72,41 @@ test("read-only hooks cannot modify the current document, save point, or other h
   assert.equal(cli.runLine("show scene"), "g#scene  parent=svg");
   cli.runLine("redo");
   assert.equal(cli.runLine("show scene"), "g#scene  parent=svg\n  stroke=black");
+});
+
+test("an SVG root reserves its id for imports and edits without becoming an editable shape", context => {
+  const directory = mkdtempSync(join(tmpdir(), "svg-root-"));
+  context.after(() => rmSync(directory, { recursive: true, force: true }));
+  const file = join(directory, "drawing.svg");
+  const cli = assemble([]);
+  const run = command => cli.runLine(command);
+  const read = xml => {
+    writeFileSync(file, xml);
+    return run(`read "${file}"`);
+  };
+  assert.match(read('<svg id="rect1"><rect/></svg>'), /assigned id rect2 to unnamed <rect>/);
+  assert.equal(run("show rect1"), "error: no such shape: rect1");
+  assert.match(read('<svg id="n-rect"><g id="existing"/></svg>'), /^read /);
+  run("create g extra");
+  run("undo");
+  const original = run("tree");
+  assert.equal(read('<svg id="n-rect"><g id="n-rect"/></svg>'), "error: invalid svg: id already exists: n-rect");
+  assert.match(read('<svg id="bad id"/>'), /^error: invalid svg: invalid id/);
+  assert.equal(run('create box n 1 2 3 4 "Title"'), "error: id already exists: n-rect");
+  assert.equal(run("group n-rect existing"), "error: id already exists: n-rect");
+  assert.equal(run("group newGroup n-rect"), "error: no such shape: n-rect");
+  assert.equal(run("tree"), original);
+  assert.equal(run("redo"), "g#extra created");
+});
+
+test("final validation rejects a child colliding with the root after a plugin edit", () => {
+  const document = new SvgDocument(80, 60, new Map([["id", "root"]]));
+  document.insert(new Group("parent"));
+  const session = new EditSession();
+  session.replace(document);
+  assert.throws(() => session.edit(draft => {
+    draft.shape("parent").add(new Group("root"));
+    return { done: "inserted", undone: "removed" };
+  }), /id already exists: root/);
+  assert.equal(session.document.count, 1);
 });
