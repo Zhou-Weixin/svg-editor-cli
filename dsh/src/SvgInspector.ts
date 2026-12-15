@@ -11,8 +11,7 @@ export class SvgInspector {
     parser.on("doctype", () => { throw new Error("DOCTYPE is not supported"); });
     parser.on("opentagstart", () => {
       // Saxes consumes the first delimiter after the tag name before this event.
-      const delimiter = source[parser.position - 1];
-      line = parser.line - Number(delimiter === "\n" || delimiter === "\r");
+      line = parser.column === 0 ? parser.line - 1 : parser.line;
     });
     parser.on("opentag", tag => {
       const id = tag.attributes.id?.value;

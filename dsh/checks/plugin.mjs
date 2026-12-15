@@ -35,3 +35,11 @@ test("distinguish missing, whitespace and duplicate IDs at their opening lines",
     'line 6: duplicate id "root" (first on line 1)',
   ].join("\n"));
 });
+
+test("opening lines stay accurate for all XML 1.1 line endings after a tag name", async () => {
+  const tool = createRuntime().get("svg_inspect");
+  for (const newline of ["\r", "\n", "\r\n", "\u0085", "\u2028", "\r\u0085"]) {
+    const svg = '<?xml version="1.1"?><svg>\n<rect' + newline + ' width="10"/></svg>';
+    assert.match(await tool.execute({ svg }, {}), /\nline 2: missing id on <rect>$/);
+  }
+});
