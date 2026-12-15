@@ -72,3 +72,52 @@ test("handler conflict and partial failure preserve document and redo", () => {
   assert.equal(session.document.shape("a").attributes().has("fill"), false);
   assert.equal(session.redo(), "blue");
 });
+
+test("type decorator distinguishes composite objects from downgraded groups without a box plugin", () => {
+  const { BoxLabel } = require("../dist/plugins/box-label");
+  class Composite extends Group {
+    get composite() { return true; }
+  }
+  const label = new BoxLabel();
+  const ordinary = new Group("ordinary");
+  ordinary.loadAttribute("data-kind", "box");
+  const composite = new Composite("custom");
+  assert.equal(label.suffix(), "");
+  assert.equal(label.suffix(ordinary), "");
+  assert.equal(label.suffix(composite), "");
+  composite.loadAttribute("data-kind", "box");
+  assert.equal(label.suffix(composite), "(box)");
+});
+
+test("dirty markers reach ancestors and clear after undo, leaving siblings and other instances clean", () => {
+  const session = new EditSession();
+  const document = new SvgDocument(80, 60);
+  document.insert(new Group("outer"));
+  document.insert(new Group("inner"), "outer");
+  document.insert(new Group("focus"), "inner");
+  document.insert(new Group("sibling"), "outer");
+  session.replace(document);
+  const star = new ModifiedStar();
+  const independent = new ModifiedStar();
+  const labels = () => {
+    star.prepare(session.document, session.saved);
+    return [star.suffix(), ...["outer", "inner", "focus", "sibling"].map(id => star.suffix(session.document.shape(id)))];
+  };
+  const edit = value => session.edit(draft => {
+    draft.shape("focus").set("fill", value);
+    return { done: value, undone: "restored" };
+  });
+  const clean = ["", "", "", "", ""];
+  const edited = ["*", "*", "*", "*", ""];
+  edit("gold");
+  assert.deepEqual(labels(), edited);
+  assert.equal(independent.suffix(session.document.shape("focus")), "");
+  session.markDocumentCommand();
+  assert.deepEqual(labels(), clean);
+  edit("blue");
+  assert.deepEqual(labels(), edited);
+  session.undo();
+  assert.deepEqual(labels(), clean);
+  session.redo();
+  assert.deepEqual(labels(), edited);
+});
