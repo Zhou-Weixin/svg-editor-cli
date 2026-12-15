@@ -92,21 +92,21 @@ export class SvgDocument {
 
   validate(): void {
     const ids = new Set<string>();
-    for (const { shape } of this.locations()) {
-      if (ids.has(shape.id)) throw new Error(`id already exists: ${shape.id}`);
-      ids.add(shape.id);
-      if (shape instanceof Group) shape.validate();
-    }
+    for (const shape of this.children) this.validateSubtree(shape, ids);
   }
 
-  private assertAvailable(id: string): void {
-    if (this.locations().some(entry => entry.shape.id === id)) {
-      throw new Error(`id already exists: ${id}`);
+  private validateSubtree(shape: Shape, ids: Set<string>): void {
+    Shape.checkId(shape.id);
+    if (ids.has(shape.id)) throw new Error(`id already exists: ${shape.id}`);
+    ids.add(shape.id);
+    if (shape instanceof Group) {
+      for (const child of shape.children) this.validateSubtree(child, ids);
+      shape.validate();
     }
   }
 
   insert(shape: Shape, parentId?: string): void {
-    this.assertAvailable(shape.id);
+    this.validateSubtree(shape, new Set(this.locations().map(entry => entry.shape.id)));
     const parent = parentId === undefined ? this.root : this.container(parentId);
     parent.add(shape);
   }
@@ -118,11 +118,11 @@ export class SvgDocument {
   }
 
   group(group: Group, ids: readonly string[]): void {
-    this.assertAvailable(group.id);
     const selected = new Set(ids);
     if (selected.size !== ids.length) throw new Error("duplicate shape in group");
     const all = this.locations();
     const existing = new Set(all.map(({ shape }) => shape.id));
+    this.validateSubtree(group, new Set(existing));
     for (const id of ids) {
       if (!existing.has(id)) throw new Error(`no such shape: ${id}`);
     }
