@@ -1,14 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Context } from "@deepseek-ai/cordis";
-import { ToolRuntime } from "@deepseek-ai/dsh-tools";
-import { apply } from "../dist/index.js";
+import { createRuntime } from "../demo/runtime.mjs";
 
 test("register and execute the SVG tool in the DSH tool runtime", async () => {
-  const ctx = new Context();
-  ctx.provide("systemPrompt", { tools() {} });
-  const tools = new ToolRuntime(ctx);
-  apply({ tools });
+  const tools = createRuntime();
   const tool = tools.get("svg_inspect");
   const svg = '<svg>\n<rect id="a"/>\n<g id="a"><text/></g></svg>';
   const report = await tool.execute({ svg }, {});
@@ -16,4 +11,27 @@ test("register and execute the SVG tool in the DSH tool runtime", async () => {
   assert.match(await tool.execute({ svg: "<svg>" }, {}), /^Invalid SVG:/);
   assert.equal(await tool.execute({ svg: '<svg><rect id="a"/></svg>' }, {}), "1 elements, 0 ID issues");
   assert.deepEqual(tool.output.render({ svg }, report), [{ type: "text", text: report }]);
+});
+
+test("distinguish missing, whitespace and duplicate IDs at their opening lines", async () => {
+  const tools = createRuntime();
+  const svg = [
+    '<svg id="root">',
+    '<rect',
+    '  id="A"/>',
+    '<g id="a"/><text id="A"/>',
+    '<rect id="two words"/><g id=""/>',
+    '<circle id="root"/></svg>',
+  ].join("\r\n");
+  const report = await tools.execute({
+    name: "svg_inspect", callId: "inspect-test", arguments: { svg }, signal: new AbortController().signal,
+  });
+  assert.equal(report.isError, false);
+  assert.equal(report.value, [
+    "6 elements, 4 ID issues",
+    'line 4: duplicate id "A" (first on line 2)',
+    'line 5: invalid id "two words" on <rect>',
+    'line 5: invalid id "" on <g>',
+    'line 6: duplicate id "root" (first on line 1)',
+  ].join("\n"));
 });

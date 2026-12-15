@@ -9,7 +9,11 @@ export class SvgInspector {
     let count = 0;
     let line = 1;
     parser.on("doctype", () => { throw new Error("DOCTYPE is not supported"); });
-    parser.on("opentagstart", () => { line = parser.line; });
+    parser.on("opentagstart", () => {
+      // Saxes consumes the first delimiter after the tag name before this event.
+      const delimiter = source[parser.position - 1];
+      line = parser.line - Number(delimiter === "\n" || delimiter === "\r");
+    });
     parser.on("opentag", tag => {
       const id = tag.attributes.id?.value;
       if (root) {
@@ -19,10 +23,14 @@ export class SvgInspector {
         root = false;
       } else {
         count++;
-        if (!id) issues.push(`line ${line}: missing id on <${tag.name}>`);
+        if (id === undefined) issues.push(`line ${line}: missing id on <${tag.name}>`);
       }
-      if (!id) return;
-      if (ids.has(id)) issues.push(`line ${line}: duplicate id "${id}" (first on line ${ids.get(id)})`);
+      if (id === undefined) return;
+      if (!id || /\s/.test(id)) {
+        issues.push(`line ${line}: invalid id ${JSON.stringify(id)} on <${tag.name}>`);
+        return;
+      }
+      if (ids.has(id)) issues.push(`line ${line}: duplicate id ${JSON.stringify(id)} (first on line ${ids.get(id)})`);
       else ids.set(id, line);
     });
     try {
