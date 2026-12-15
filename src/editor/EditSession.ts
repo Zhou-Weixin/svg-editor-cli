@@ -31,13 +31,21 @@ export class EditSession {
   }
 
   replace(document: SvgDocument, sourcePath?: string): void {
-    this.current = document;
+    // A provider may retain the imported shapes or fail while copying them.
+    const current = document.copy();
+    const saved = current.copy();
+    this.current = current;
+    this.baseline = saved;
     this.sourcePath = sourcePath;
-    this.markDocumentCommand();
+    this.clearHistory();
   }
 
   markDocumentCommand(saved = true): void {
     if (saved) this.baseline = this.document.copy();
+    this.clearHistory();
+  }
+
+  private clearHistory(): void {
     this.past.length = 0;
     this.future.length = 0;
     this.blocked = true;
@@ -45,14 +53,16 @@ export class EditSession {
 
   edit(apply: (draft: SvgDocument) => EditFeedback): string {
     const before = this.document;
-    const after = before.copy();
-    const feedback = apply(after);
-    after.validate();
-    this.past.push({ before, after, feedback });
+    const draft = before.copy();
+    const { done, undone } = apply(draft);
+    draft.validate();
+    // Keep the published version independent of objects handed to plugin code.
+    const after = draft.copy();
+    this.past.push({ before, after, feedback: { done, undone } });
     this.future.length = 0;
     this.current = after;
     this.blocked = false;
-    return feedback.done;
+    return done;
   }
 
   undo(): string {

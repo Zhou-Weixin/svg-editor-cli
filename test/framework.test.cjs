@@ -110,3 +110,49 @@ test("final validation rejects a child colliding with the root after a plugin ed
   }), /id already exists: root/);
   assert.equal(session.document.count, 1);
 });
+
+test("a handler retaining its inputs cannot rewrite committed state, history or feedback", () => {
+  const session = new EditSession();
+  const extensions = new Extensions();
+  const cli = new SvgCli(session, extensions);
+  const document = new SvgDocument(80, 60);
+  document.insert(new Group("scene"));
+  session.replace(document);
+  let retained;
+  const feedback = { done: "painted", undone: "cleared" };
+  extensions.attributes.set("paint", {
+    handles: (_, attr) => attr === "paint",
+    apply(shape, _, value) {
+      retained = shape;
+      shape.set("fill", value);
+      return feedback;
+    },
+  });
+  assert.equal(cli.runLine("set scene paint red"), "painted");
+  retained.set("fill", "blue");
+  feedback.undone = "changed";
+  assert.match(cli.runLine("show scene"), /fill=red/);
+  assert.equal(cli.runLine("undo"), "cleared");
+  retained.set("fill", "gold");
+  feedback.done = "changed";
+  assert.equal(cli.runLine("redo"), "painted");
+  assert.match(cli.runLine("show scene"), /fill=red/);
+});
+
+test("a failed snapshot of an imported shape preserves the prior document, path and redo", () => {
+  const session = new EditSession();
+  session.replace(new SvgDocument(80, 60), "previous.svg");
+  session.edit(doc => {
+    doc.insert(new Group("scene"));
+    return { done: "created", undone: "removed" };
+  });
+  session.undo();
+  const incoming = new SvgDocument(40, 40);
+  const shape = new Group("invalid");
+  shape.copy = () => { throw Error("copy failed"); };
+  incoming.insert(shape);
+  assert.throws(() => session.replace(incoming, "new.svg"), /copy failed/);
+  assert.equal(session.document.dimensions, "80x60");
+  assert.equal(session.readPath, "previous.svg");
+  assert.equal(session.redo(), "created");
+});
