@@ -24,6 +24,8 @@ test("dir handles empty, hidden, sorted and unreadable directories", context => 
   assert.equal(fake.execute([]), expected);
   assert.equal(local.execute([]), expected);
   assert.throws(() => local.execute(["x"]), /usage: dir/);
+  const unusual = new DirCommand({ list: () => [{ name: "file\n[DIR]  ghost\r", directory: false }] });
+  assert.equal(unusual.execute([]), '[FILE]  "file\\n[DIR]  ghost\\r"');
   const failure = new DirCommand({ list() { throw Error(); } }, () => path);
   assert.throws(() => failure.execute([]), { message: "cannot read directory: " + path });
 });
