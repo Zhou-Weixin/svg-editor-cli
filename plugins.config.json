@@ -8,6 +8,12 @@
     },
     {
       "module": "./dist/plugins/box"
+    },
+    {
+      "module": "./dist/plugins/box-label"
+    },
+    {
+      "module": "./dist/plugins/modified-star"
     }
   ]
 }

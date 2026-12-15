@@ -1,0 +1,9 @@
+{
+  "name": "svg-modified-star",
+  "main": "./index.js",
+  "contributes": {
+    "decorators": [
+      "modified-star"
+    ]
+  }
+}
