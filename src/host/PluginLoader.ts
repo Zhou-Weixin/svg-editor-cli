@@ -20,12 +20,19 @@ export class PluginLoader {
   ) {}
 
   install(manifest: Manifest, plugin: Plugin, options: Options = {}): void {
+    const declared = this.declarations(manifest);
+    if (!declared) {
+      this.report(`error: plugin manifest mismatch: ${manifest.name} (declared: invalid, registered: none)`);
+      return;
+    }
     const staged = new Extensions();
+    let duplicate: Error | undefined;
     const factory = new ShapeFactory(this.registry.shapes);
     const check = (category: Category, name: string) => {
       if (!name || typeof name !== "string") throw new Error("invalid registration name");
       if (this.registry[category].has(name) || staged[category].has(name)) {
-        throw new Error(`duplicate registration: ${category}/${name}`);
+        duplicate ??= new Error(`duplicate registration: ${category}/${name}`);
+        throw duplicate;
       }
     };
     const context: PluginContext = {
@@ -58,9 +65,13 @@ export class PluginLoader {
       },
     };
     try {
-      plugin.activate(context, options);
-      const declared = categories.flatMap(key =>
-        (manifest.contributes?.[key] ?? []).map(name => `${key}/${name}`)).sort();
+      const result: unknown = plugin.activate(context, options);
+      if (result && typeof (result as PromiseLike<unknown>).then === "function") {
+        // Activation is synchronous. Observe rejections without publishing partial registrations.
+        void Promise.resolve(result).catch(() => {});
+        throw new Error("activate must be synchronous");
+      }
+      if (duplicate) throw duplicate;
       const actual = categories.flatMap(key =>
         [...staged[key].keys()].map(name => `${key}/${name}`)).sort();
       if (JSON.stringify(declared) !== JSON.stringify(actual)) {
@@ -72,10 +83,22 @@ export class PluginLoader {
       staged.attributes.forEach((item, key) => this.registry.attributes.set(key, item));
       staged.decorators.forEach((item, key) => this.registry.decorators.set(key, item));
     } catch (error) {
-      const message = this.reason(error);
-      this.report(message.startsWith("duplicate registration: ") ? `error: ${message}`
-        : `error: plugin failed to activate: ${manifest.name} (${message})`);
+      this.report(duplicate ? `error: ${duplicate.message}`
+        : `error: plugin failed to activate: ${manifest.name} (${this.reason(error)})`);
     }
+  }
+
+  private declarations({ contributes = {} }: Manifest): string[] | undefined {
+    if (!contributes || typeof contributes !== "object" || Array.isArray(contributes)) return;
+    const names: string[] = [];
+    for (const [key, values] of Object.entries(contributes)) {
+      if (!categories.includes(key as Category) || !Array.isArray(values)) return;
+      for (const value of values) {
+        if (typeof value !== "string" || !value.trim()) return;
+        names.push(`${key}/${value}`);
+      }
+    }
+    return names.sort();
   }
 
   configure(path: string): void {
@@ -102,8 +125,10 @@ export class PluginLoader {
     let target: string;
     try {
       target = localRequire.resolve(entry.module);
-    } catch {
-      this.report(`error: plugin not found: ${entry.module}`);
+    } catch (error) {
+      this.report((error as NodeJS.ErrnoException).code === "MODULE_NOT_FOUND"
+        ? `error: plugin not found: ${entry.module}`
+        : `error: plugin failed to activate: ${entry.module} (${this.reason(error)})`);
       return;
     }
     let name = entry.module;
