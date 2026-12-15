@@ -1,0 +1,12 @@
+dir
+init
+stats
+create g flow
+create circle dot 10 12 4 in flow
+create box note 30 10 120 50 "检查" in flow
+stats
+dir
+undo
+stats
+redo
+tree

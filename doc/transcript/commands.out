@@ -1,0 +1,19 @@
+[DIR]  docs
+[FILE]  other.svg
+canvas 800x600 created
+(total 0, containers 0)
+g#flow created
+circle#dot created in g#flow
+g#note created in g#flow
+circle: 1  rect: 1  text: 1  (total 3, containers 2)
+[DIR]  docs
+[FILE]  other.svg
+g#note deleted
+circle: 1  (total 1, containers 1)
+g#note created in g#flow
+svg (800x600) *
+└── g#flow *
+    ├── circle#dot       cx=10 cy=12 r=4 *
+    └── g#note (box) *
+        ├── rect#note-rect   x=30 y=10 w=120 h=50 fill=#4a90d9 *
+        └── text#note-label  (50,40) "检查" *
