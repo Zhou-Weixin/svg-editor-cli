@@ -1,6 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { mkdtempSync, rmSync, mkdirSync, writeFileSync } = require("node:fs");
+const { spawnSync } = require("node:child_process");
+const { cpSync, mkdtempSync, rmSync, mkdirSync, writeFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { tmpdir } = require("node:os");
 const { Extensions } = require("../dist/editor/Extensions");
@@ -101,4 +102,25 @@ test("async activation does not publish before rejection or stop later plugins",
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual([...registry.commands.keys()], ["later"]);
   assert.deepEqual(errors, ["error: plugin failed to activate: async (activate must be synchronous)"]);
+});
+
+test("one optional module failing during evaluation does not abort either startup mode", context => {
+  const root = mkdtempSync(join(tmpdir(), "svg-startup-"));
+  context.after(() => rmSync(root, { recursive: true, force: true }));
+  const dist = join(root, "dist");
+  cpSync(join(__dirname, "../dist"), dist, { recursive: true });
+  cpSync(join(__dirname, "../plugins.config.json"), join(root, "plugins.config.json"));
+  writeFileSync(join(dist, "plugins/dir/index.js"), "require('./missing-dependency')");
+  for (const args of [[], ["--config", "plugins.config.json"]]) {
+    const result = spawnSync(process.execPath, [join(dist, "index.js"), ...args], {
+      cwd: root,
+      input: 'init\ncreate box n 0 0 20 10 "A"\nstats\ndir\n',
+      encoding: "utf8",
+      env: { ...process.env, NODE_PATH: join(__dirname, "../node_modules") },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stderr, /^error: plugin failed to activate: svg-dir .*missing-dependency/);
+    assert.match(result.stdout, /rect: 1  text: 1  \(total 2, containers 1\)/);
+    assert.match(result.stdout, /error: unknown command: dir/);
+  }
 });

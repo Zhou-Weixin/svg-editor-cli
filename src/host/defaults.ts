@@ -1,19 +1,15 @@
+import type { Plugin } from "../api";
 import type { PluginLoader } from "./PluginLoader";
-import stats from "../plugins/stats/index";
-import statsManifest from "../plugins/stats/package.json";
-import dir from "../plugins/dir/index";
-import dirManifest from "../plugins/dir/package.json";
-import box from "../plugins/box/index";
-import boxManifest from "../plugins/box/package.json";
-import boxLabel from "../plugins/box-label/index";
-import boxLabelManifest from "../plugins/box-label/package.json";
-import modifiedStar from "../plugins/modified-star/index";
-import modifiedStarManifest from "../plugins/modified-star/package.json";
 
 export function installDefaults(loader: PluginLoader): void {
-  loader.install(statsManifest, stats);
-  loader.install(dirManifest, dir);
-  loader.install(boxManifest, box);
-  loader.install(boxLabelManifest, boxLabel);
-  loader.install(modifiedStarManifest, modifiedStar);
+  // Check each module's default export at compile time, but evaluate it in its own error boundary.
+  function install<T extends { default: Plugin }>(path: string): void {
+    loader.installModule(path, () => require(path + "/package.json"), () => require(path) as T);
+  }
+
+  install<typeof import("../plugins/stats/index")>("../plugins/stats");
+  install<typeof import("../plugins/dir/index")>("../plugins/dir");
+  install<typeof import("../plugins/box/index")>("../plugins/box");
+  install<typeof import("../plugins/box-label/index")>("../plugins/box-label");
+  install<typeof import("../plugins/modified-star/index")>("../plugins/modified-star");
 }
