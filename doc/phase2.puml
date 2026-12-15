@@ -1,0 +1,25 @@
+@startuml
+!pragma layout smetana
+top to bottom direction
+skinparam shadowing false
+skinparam componentStyle rectangle
+component "Host / assemble" as host
+component "PluginLoader" as loader
+component "CLI / Commands" as cli
+component "Plugins" as plugins
+component "Core extension contracts" as api
+component "EditSession" as editor
+component "SvgCodec" as io
+component "Document / Shape / Group" as model
+host --> cli
+host --> loader
+host --> plugins
+loader --> api
+plugins --> api
+cli --> api
+cli --> editor
+cli --> io
+api --> model
+editor --> model
+io --> model
+@enduml
