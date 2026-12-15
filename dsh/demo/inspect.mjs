@@ -1,19 +1,20 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { createRuntime } from "./runtime.mjs";
 
 const tools = createRuntime();
-const examples = [
-  '<svg>\n<rect id="a"/>\n<g id="a"><text/></g></svg>',
-  '<svg>\n<rect id="a"/>\n<g id="node"><text id="title"/></g></svg>',
-];
-for (const [index, svg] of examples.entries()) {
+const { calls } = JSON.parse(readFileSync(new URL("session.json", import.meta.url), "utf8"));
+for (const [index, { name, svg, report }] of calls.entries()) {
   console.log(index === 0 ? "检查原稿" : "\n检查修订稿");
   console.log(svg);
   const result = await tools.execute({
     callId: "demo-" + index,
-    name: "svg_inspect",
+    name,
     arguments: { svg },
     signal: new AbortController().signal,
   });
-  for (const block of result.content) console.log(block.text);
-  if (result.isError) process.exitCode = 1;
+  assert.equal(result.isError, false);
+  const output = result.content.map(block => block.text).join("\n");
+  console.log(output);
+  assert.equal(output, report);
 }

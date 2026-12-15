@@ -6,7 +6,8 @@
   "scripts": {
     "build": "tsc -p .",
     "demo": "npm run --silent build && node demo/inspect.mjs",
-    "test": "npm run build && node --test checks/*.mjs"
+    "test": "npm run build && node --test checks/*.mjs",
+    "demo:live": "npm run --silent build && node demo/live.mjs"
   },
   "dependencies": {
     "@deepseek-ai/dsh-tools": "0.1.0-rc.7",

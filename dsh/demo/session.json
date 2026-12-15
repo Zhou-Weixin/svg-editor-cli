@@ -1,0 +1,15 @@
+{
+  "calls": [
+    {
+      "name": "svg_inspect",
+      "svg": "<svg>\n<rect id=\"a\"/>\n<g id=\"a\"><text/></g></svg>",
+      "report": "3 elements, 2 ID issues\nline 3: duplicate id \"a\" (first on line 2)\nline 3: missing id on <text>"
+    },
+    {
+      "name": "svg_inspect",
+      "svg": "<svg>\n<rect id=\"a\"/>\n<g id=\"node\"><text id=\"title\"/></g></svg>",
+      "report": "3 elements, 0 ID issues"
+    }
+  ],
+  "reply": "3 elements, 2 ID issues\nline 3: duplicate id \"a\" (first on line 2)\nline 3: missing id on <text></text>\n3 elements, 0 ID issues"
+}
