@@ -5,6 +5,7 @@
   "main": "./dist/index.js",
   "scripts": {
     "build": "tsc -p .",
+    "demo": "npm run --silent build && node demo/inspect.mjs",
     "test": "npm run build && node --test checks/*.mjs"
   },
   "dependencies": {
