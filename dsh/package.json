@@ -1,0 +1,19 @@
+{
+  "name": "dsh-svg-inspector",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "scripts": {
+    "build": "tsc -p .",
+    "test": "npm run build && node --test checks/*.mjs"
+  },
+  "dependencies": {
+    "@deepseek-ai/dsh-tools": "0.1.0-rc.7",
+    "saxes": "6.0.0"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "4.2.0",
+    "@types/node": "22.20.7",
+    "typescript": "5.9.3"
+  }
+}
