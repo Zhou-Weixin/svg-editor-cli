@@ -16,8 +16,10 @@ export class DirCommand extends Command {
         if (a.name === b.name) return 0;
         return a.name < b.name ? -1 : 1;
       });
-      return items.map(item => `${item.directory ? "[DIR]" : "[FILE]"}  ${item.name}`).join("\n")
-        || "(empty directory)";
+      return items.map(item => {
+        const name = /[\r\n]/.test(item.name) ? JSON.stringify(item.name) : item.name;
+        return `${item.directory ? "[DIR]" : "[FILE]"}  ${name}`;
+      }).join("\n") || "(empty directory)";
     } catch {
       throw new Error(`cannot read directory: ${path}`);
     }
