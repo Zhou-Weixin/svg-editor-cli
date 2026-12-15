@@ -6,6 +6,15 @@ export class Box extends Group {
     this.loadAttribute("data-kind", "box");
   }
 
+  get commandLabel(): string {
+    return `box#${this.id}`;
+  }
+
+  get creationMessage(): string {
+    const parts = [this.label, this.part("rect").label, this.part("label").label];
+    return `${this.commandLabel} created (${parts.join(" + ")})`;
+  }
+
   get composite(): boolean {
     return true;
   }
