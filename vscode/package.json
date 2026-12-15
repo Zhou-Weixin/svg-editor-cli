@@ -6,7 +6,11 @@
   "engines": { "vscode": "^1.90.0" },
   "activationEvents": ["onStartupFinished", "onLanguage:xml", "onLanguage:svg"],
   "main": "./dist/extension.js",
-  "scripts": { "build": "tsc -p .", "test": "npm run build && node --test checks/outline.cjs" },
+  "scripts": {
+    "build": "tsc -p .",
+    "test": "npm run build && node --test checks/outline.cjs",
+    "test:host": "npm run build && node checks/run-host.cjs"
+  },
   "dependencies": { "saxes": "6.0.0" },
   "devDependencies": { "@types/vscode": "1.90.0", "typescript": "5.9.3" }
 }

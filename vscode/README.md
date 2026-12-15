@@ -8,10 +8,21 @@
 
 CLI 和扩展共用 saxes 的事件解析思路。CLI 导入时会补 ID、验证已知类型并丢弃源码位置，大纲要保留无名节点、未知标签和精确范围，因此单独构造轻量的符号树。
 
-宿主测试需要 VS Code 提供的 vscode 模块。在仓库根目录构建后运行：
+## 宿主测试与演示
+
+安装依赖后在仓库根目录运行 `npm run test:host --prefix vscode`。该脚本调用 PATH 中的 `code`，创建隔离的临时用户和扩展目录，运行完清理测试配置。也可指定桌面应用的可执行文件，例如在 macOS 上运行
 
 ```sh
-code --new-window --disable-extensions --extensionDevelopmentPath="$PWD/vscode" --extensionTestsPath="$PWD/vscode/checks/host.cjs" "$PWD/vscode/examples"
+npm run test:host --prefix vscode -- "/Applications/Visual Studio Code.app/Contents/MacOS/Code"
 ```
 
-测试核对文件标记、大纲定位和临时文档从不完整 XML 恢复后的节点名。
+宿主检查通过时输出 `SVG host checks passed`。它直接核对装饰提供者的返回值，并经 VS Code 的 `vscode.executeDocumentSymbolProvider` 检查符号名、源码范围、编辑恢复。下表用于现场核对资源管理器和原生大纲。
+
+|示例|资源管理器中的标记|文本编辑器中的大纲|
+|---|---|---|
+|`example.svg`|[]|展开 svg → g#flow，选择 rect#start 后应定位到第 3 行的 rect；g#label 下的 text 无 ID|
+|`icons.svg` 目录|无|展开目录可见 nested.SVG|
+|`icons.svg/nested.SVG`|[]|选择 circle#dot 后定位到第 3 行的 s:circle，包含命名空间前缀|
+|`notes.txt`|无|由默认文本支持提供|
+
+如果文件名右侧没有标记，检查 VS Code 设置中的 `explorer.decorations.badges`。标记使用两个 ASCII 字符，符合 [VS Code 1.90 的 FileDecoration.validate](https://github.com/microsoft/vscode/blob/1.90.0/src/vs/workbench/api/common/extHostTypes.ts#L3590-L3598) 的长度检查。
