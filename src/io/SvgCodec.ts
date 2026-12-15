@@ -28,7 +28,7 @@ export class SvgCodec {
     const warnings: string[] = [];
     const ids = new Set<string>();
     const counters = new Map<string, number>();
-    this.collectIds(root.children, ids);
+    this.collectIds([root], ids);
 
     const load = (element: Element): Shape => {
       const { local: type, uri } = element.tag;

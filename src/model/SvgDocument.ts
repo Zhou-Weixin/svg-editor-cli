@@ -12,6 +12,8 @@ export class SvgDocument {
   constructor(width: number, height: number, attributes: ReadonlyMap<string, string> = new Map()) {
     this.widthValue = width;
     this.heightValue = height;
+    const rootId = attributes.get("id");
+    if (rootId !== undefined) Shape.checkId(rootId);
     this.properties = new Map(attributes);
   }
 
@@ -97,7 +99,9 @@ export class SvgDocument {
 
   private validateSubtree(shape: Shape, ids: Set<string>): void {
     Shape.checkId(shape.id);
-    if (ids.has(shape.id)) throw new Error(`id already exists: ${shape.id}`);
+    if (shape.id === this.properties.get("id") || ids.has(shape.id)) {
+      throw new Error(`id already exists: ${shape.id}`);
+    }
     ids.add(shape.id);
     if (shape instanceof Group) {
       for (const child of shape.children) this.validateSubtree(child, ids);
