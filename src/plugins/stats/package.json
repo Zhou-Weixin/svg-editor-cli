@@ -1,0 +1,9 @@
+{
+  "name": "svg-stats",
+  "main": "./index.js",
+  "contributes": {
+    "commands": [
+      "stats"
+    ]
+  }
+}
