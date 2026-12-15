@@ -20,6 +20,15 @@ export abstract class Shape {
     return `${this.type}#${this.id}`;
   }
 
+  // A domain shape may have a different name from its serialized SVG element.
+  get commandLabel(): string {
+    return this.label;
+  }
+
+  get creationMessage(): string {
+    return `${this.commandLabel} created`;
+  }
+
   get content(): string | undefined {
     return undefined;
   }
