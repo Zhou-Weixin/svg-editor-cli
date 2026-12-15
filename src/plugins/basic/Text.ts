@@ -1,5 +1,5 @@
-import { Movement, Shape } from "./Shape";
-import { XmlValue } from "./XmlValue";
+import { Movement, Shape } from "../../api";
+import { XmlValue } from "../../api";
 
 export class Text extends Shape {
   readonly type = "text";

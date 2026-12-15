@@ -1,7 +1,7 @@
 import { Command } from "../commands/Command";
 
 export class CommandRegistry {
-  private readonly commands = new Map<string, Command>();
+  constructor(private readonly commands: Map<string, Command>) {}
 
   register(...commands: readonly Command[]): void {
     for (const command of commands) {

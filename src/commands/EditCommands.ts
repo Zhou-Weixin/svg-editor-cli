@@ -1,3 +1,4 @@
+import { Extensions } from "../editor/Extensions";
 import { EditFeedback, EditSession } from "../editor/EditSession";
 import { Group } from "../model/Group";
 import { Numbers } from "../model/Numbers";
@@ -7,11 +8,15 @@ import { Command } from "./Command";
 import { EditCommand } from "./EditCommand";
 
 export class EditCommands {
-  constructor(private readonly session: EditSession, private readonly factory: ShapeFactory) {}
+  constructor(
+    private readonly session: EditSession,
+    private readonly factory: ShapeFactory,
+    private readonly extensions: Extensions,
+  ) {}
 
   entries(): Command[] {
     return [
-      this.command("create <type> <id> [params…] [in <containerId>]", 2, 9, this.create),
+      this.command("create <type> <id> [params…] [in <containerId>]", 2, Infinity, this.create),
       this.command("delete <id>", 1, 1, this.delete),
       this.command("move <id> <dx> <dy>", 3, 3, this.move),
       this.command("scale <id> <factor>", 2, 2, this.scale),
@@ -64,6 +69,8 @@ export class EditCommands {
 
   private set(draft: SvgDocument, [id, attr, value]: readonly string[]): EditFeedback {
     const shape = draft.shape(id);
+    const handled = this.extensions.set(shape, attr, value);
+    if (handled) return handled;
     const previous = attr === "text" ? shape.content : shape.attributes().get(attr);
     shape.set(attr, value);
     const actual = attr === "text" ? shape.content : shape.attributes().get(attr);

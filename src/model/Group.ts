@@ -41,8 +41,18 @@ export class Group extends Shape {
     for (const child of this.members) child.scale(factor);
   }
 
+  get composite(): boolean {
+    return false;
+  }
+
+  validate(): void {}
+
+  protected newGroup(): Group {
+    return new Group(this.id);
+  }
+
   protected emptyCopy(): Group {
-    const clone = new Group(this.id);
+    const clone = this.newGroup();
     for (const child of this.members) clone.add(child.copy());
     return clone;
   }

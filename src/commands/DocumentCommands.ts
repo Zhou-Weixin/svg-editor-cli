@@ -44,7 +44,7 @@ export class DocumentCommands {
     const width = Numbers.positive(w, "width");
     const height = h === undefined ? document.height : Numbers.positive(h, "height");
     document.resize(width, height);
-    this.session.markDocumentCommand();
+    this.session.markDocumentCommand(false);
     return `canvas resized to ${document.dimensions}`;
   }
 }

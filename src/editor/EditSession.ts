@@ -10,6 +10,12 @@ type HistoryEntry = {
 
 export class EditSession {
   private current?: SvgDocument;
+  private baseline?: SvgDocument;
+
+  get saved(): SvgDocument {
+    return this.baseline ?? this.document;
+  }
+
   private sourcePath?: string;
   private readonly past: HistoryEntry[] = [];
   private readonly future: HistoryEntry[] = [];
@@ -30,7 +36,8 @@ export class EditSession {
     this.markDocumentCommand();
   }
 
-  markDocumentCommand(): void {
+  markDocumentCommand(saved = true): void {
+    if (saved) this.baseline = this.document.copy();
     this.past.length = 0;
     this.future.length = 0;
     this.blocked = true;
@@ -40,6 +47,7 @@ export class EditSession {
     const before = this.document;
     const after = before.copy();
     const feedback = apply(after);
+    after.validate();
     this.past.push({ before, after, feedback });
     this.future.length = 0;
     this.current = after;

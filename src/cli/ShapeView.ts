@@ -1,12 +1,27 @@
+import type { TreeDecorator } from "../api";
+import { EditSession } from "../editor/EditSession";
 import { Group } from "../model/Group";
 import { Shape } from "../model/Shape";
 import { SvgDocument } from "../model/SvgDocument";
 
 export class ShapeView {
+  constructor(
+    private readonly decorators: ReadonlyMap<string, TreeDecorator>,
+    private readonly session: EditSession,
+  ) {}
+
+  private decorate(line: string, shape?: Shape): string {
+    const labels = [...this.decorators.values()].map(decorator => decorator.suffix(shape));
+    return [line, ...labels.filter(Boolean)].join(" ");
+  }
+
   tree(document: SvgDocument, id?: string): string {
+    for (const decorator of this.decorators.values()) {
+      decorator.prepare?.(document, this.session.saved);
+    }
     const lines: string[] = [];
     if (id === undefined) {
-      lines.push(`svg (${document.dimensions})`);
+      lines.push(this.decorate(`svg (${document.dimensions})`));
       this.renderChildren(document.children, "", lines);
     } else {
       const shape = document.shape(id);
@@ -36,6 +51,6 @@ export class ShapeView {
 
   private describe(shape: Shape): string {
     const summary = shape.summary();
-    return summary ? `${shape.label.padEnd(15)}  ${summary}` : shape.label;
+    return this.decorate(summary ? `${shape.label.padEnd(15)}  ${summary}` : shape.label, shape);
   }
 }

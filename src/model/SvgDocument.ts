@@ -90,6 +90,15 @@ export class SvgDocument {
     return target;
   }
 
+  validate(): void {
+    const ids = new Set<string>();
+    for (const { shape } of this.locations()) {
+      if (ids.has(shape.id)) throw new Error(`id already exists: ${shape.id}`);
+      ids.add(shape.id);
+      if (shape instanceof Group) shape.validate();
+    }
+  }
+
   private assertAvailable(id: string): void {
     if (this.locations().some(entry => entry.shape.id === id)) {
       throw new Error(`id already exists: ${id}`);
@@ -133,6 +142,7 @@ export class SvgDocument {
   ungroup(id: string): number {
     const { parent, shape } = this.locate(id);
     if (!(shape instanceof Group)) throw new Error(`not a container: ${id}`);
+    if (shape.composite) throw new Error(`cannot ungroup composite shape: ${id}`);
     if (parent === this.root) throw new Error(`cannot ungroup top-level container: ${id}`);
     const children = shape.children;
     for (const child of children) child.inheritGroupAttributes(shape);

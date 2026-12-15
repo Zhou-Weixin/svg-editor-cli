@@ -1,4 +1,4 @@
-import { Movement, Shape } from "./Shape";
+import { Movement, Shape } from "../../api";
 
 export class Ellipse extends Shape {
   readonly type = "ellipse";

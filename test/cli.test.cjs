@@ -4,7 +4,7 @@ const { mkdtempSync, readFileSync, rmSync, writeFileSync } = require("node:fs");
 const { tmpdir } = require("node:os");
 const { join, resolve } = require("node:path");
 const test = require("node:test");
-const { SvgCli } = require("../dist/cli/SvgCli");
+const { assemble } = require("../dist/host/assemble");
 
 function workspace(context) {
   const path = mkdtempSync(join(tmpdir(), "svg-editor-test-"));
@@ -13,12 +13,12 @@ function workspace(context) {
 }
 
 function session() {
-  const cli = new SvgCli();
+  const cli = assemble(["--base"]);
   return command => cli.runLine(command);
 }
 
 function runScript(cwd, commands) {
-  const run = spawnSync(process.execPath, [resolve(__dirname, "../dist/index.js")], {
+  const run = spawnSync(process.execPath, [resolve(__dirname, "../dist/index.js"), "--base"], {
     cwd,
     input: commands.join("\n") + "\n",
     encoding: "utf8",

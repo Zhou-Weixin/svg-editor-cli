@@ -46,7 +46,7 @@ export class SvgCodec {
         warnings.push(`warning: assigned id ${id} to unnamed <${type}>`);
       }
 
-      const shape = this.factory.make(type, id);
+      const shape = this.factory.restore(type, id, attrs.get("data-kind"));
       for (const [key, value] of attrs) shape.loadAttribute(key, value);
       if (shape instanceof Group) {
         for (const child of element.children) shape.add(load(child));
@@ -62,6 +62,7 @@ export class SvgCodec {
     };
 
     for (const child of root.children) document.insert(load(child));
+    document.validate();
     return { document, warnings };
   }
 
