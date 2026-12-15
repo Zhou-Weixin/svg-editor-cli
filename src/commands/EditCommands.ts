@@ -44,13 +44,13 @@ export class EditCommands {
     const shape = this.factory.make(type, id, hasParent ? params.slice(0, -2) : params);
     draft.insert(shape, parentId);
     const placement = parentId === undefined ? "" : ` in g#${parentId}`;
-    return { done: `${shape.label} created${placement}`, undone: `${shape.label} deleted` };
+    return { done: `${shape.creationMessage}${placement}`, undone: `${shape.commandLabel} deleted` };
   }
 
   private delete(draft: SvgDocument, [id]: readonly string[]): EditFeedback {
     const parent = draft.parentLabel(id);
     const shape = draft.delete(id);
-    return { done: `${shape.label} deleted`, undone: `${shape.label} restored into ${parent}` };
+    return { done: `${shape.commandLabel} deleted`, undone: `${shape.commandLabel} restored into ${parent}` };
   }
 
   private move(draft: SvgDocument, [id, x, y]: readonly string[]): EditFeedback {
@@ -58,13 +58,13 @@ export class EditCommands {
     const dy = Numbers.parse(y, "dy");
     const shape = draft.shape(id);
     const { done, undone } = shape.move(dx, dy);
-    return { done: `${shape.label} moved ${done}`, undone: `${shape.label} moved back ${undone}` };
+    return { done: `${shape.commandLabel} moved ${done}`, undone: `${shape.commandLabel} moved back ${undone}` };
   }
 
   private scale(draft: SvgDocument, [id, factor]: readonly string[]): EditFeedback {
     const shape = draft.shape(id);
     shape.scale(Numbers.positive(factor, "scale factor"));
-    return { done: `${shape.label} scaled by ${factor}`, undone: `${shape.label} scale restored` };
+    return { done: `${shape.commandLabel} scaled by ${factor}`, undone: `${shape.commandLabel} scale restored` };
   }
 
   private set(draft: SvgDocument, [id, attr, value]: readonly string[]): EditFeedback {
@@ -77,7 +77,7 @@ export class EditCommands {
     const format = (item: string | undefined) => item === undefined
       ? `${attr} removed`
       : `updated: ${attr}=${attr === "text" ? JSON.stringify(item) : item}`;
-    return { done: `${shape.label} ${format(actual)}`, undone: `${shape.label} ${format(previous)}` };
+    return { done: `${shape.commandLabel} ${format(actual)}`, undone: `${shape.commandLabel} ${format(previous)}` };
   }
 
   private group(draft: SvgDocument, [id, ...ids]: readonly string[]): EditFeedback {
@@ -97,13 +97,13 @@ export class EditCommands {
 
   private addTo(draft: SvgDocument, [groupId, id]: readonly string[]): EditFeedback {
     const parent = draft.parentLabel(id);
-    const { label } = draft.shape(id);
+    const label = draft.shape(id).commandLabel;
     draft.addTo(groupId, id);
     return { done: `${label} added to g#${groupId}`, undone: `${label} restored into ${parent}` };
   }
 
   private reorder(draft: SvgDocument, id: string, front: boolean): EditFeedback {
-    const { label } = draft.shape(id);
+    const label = draft.shape(id).commandLabel;
     draft.reorder(id, front);
     return { done: `${label} moved to ${front ? "front" : "back"}`, undone: `${label} order restored` };
   }
