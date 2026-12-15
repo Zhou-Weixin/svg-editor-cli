@@ -121,3 +121,21 @@ test("dirty markers reach ancestors and clear after undo, leaving siblings and o
   session.redo();
   assert.deepEqual(labels(), edited);
 });
+
+test("recreating a group with the same attributes in another order restores its saved content", () => {
+  const star = new ModifiedStar();
+  const document = new SvgDocument(80, 60);
+  const group = new Group("a");
+  group.set("fill", "gold");
+  group.set("stroke", "blue");
+  document.insert(group);
+  const saved = document.copy();
+  document.delete("a");
+  const replacement = new Group("a");
+  replacement.set("stroke", "blue");
+  replacement.set("fill", "gold");
+  document.insert(replacement);
+  star.prepare(document, saved);
+  assert.equal(star.suffix(replacement), "");
+  assert.equal(star.suffix(), "");
+});

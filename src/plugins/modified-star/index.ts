@@ -10,8 +10,11 @@ export class ModifiedStar implements TreeDecorator {
     const walk = (item: Shape | SvgDocument, parent: string, compare: boolean): boolean => {
       const id = item instanceof Shape ? item.id : "";
       const children = item instanceof Group || item instanceof SvgDocument ? item.children : [];
+      // XML attribute order is irrelevant, but child order determines stacking.
+      const values = item.attributes();
+      const attributes = [...values.keys()].sort().map(key => [key, values.get(key)]);
       const signature = JSON.stringify([
-        parent, item instanceof Shape ? item.type : "svg", [...item.attributes()],
+        parent, item instanceof Shape ? item.type : "svg", attributes,
         item instanceof Shape ? item.content : undefined, children.map(child => child.id),
       ]);
       if (!compare) baseline.set(id, signature);
