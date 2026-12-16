@@ -43,3 +43,22 @@ test("opening lines stay accurate for all XML 1.1 line endings after a tag name"
     assert.match(await tool.execute({ svg }, {}), /\nline 2: missing id on <rect>$/);
   }
 });
+
+test("detect dangling internal #id references while allowing valid forward and external refs", async () => {
+  const tool = createRuntime().get("svg_inspect");
+  const svg = [
+    '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">',
+    '  <use id="u1" href="#target-later"/>',
+    '  <use id="u2" xlink:href="#missing-use"/>',
+    '  <rect id="r1" fill="url(#grad-missing)" clip-path="url(\'#clip-ok\')"/>',
+    '  <a id="link1" href="https://example.com#section"><rect id="r2"/></a>',
+    '  <defs id="d1"><rect id="target-later"/><clipPath id="clip-ok"/></defs>',
+    '</svg>',
+  ].join("\n");
+  const report = await tool.execute({ svg }, {});
+  assert.equal(report, [
+    "8 elements, 2 ID issues",
+    'line 3: dangling reference "#missing-use" on <use>',
+    'line 4: dangling reference "#grad-missing" on <rect>',
+  ].join("\n"));
+});
